@@ -1,28 +1,32 @@
 %% --- Setup ---
 close all; clear all;
 
-%% Load data
-load('/network/iss/cenir/analyse/irm/users/francesca.ravera/molecular_GBM/allValuesSVS_off_POP1.mat');
-load('/network/iss/cenir/analyse/irm/users/francesca.ravera/molecular_GBM/Treviso_allResultsSVS_off.mat');
-load('/network/iss/cenir/analyse/irm/users/francesca.ravera/molecular_GBM/Babinski_allResultsSVS_off_WS.mat');
+%% Load data (from organise_dataset.m and SVS_READ_COORD.mat)
+load('/network/iss/cenir/analyse/irm/users/francesca.ravera/molecular_GBM/GLIOMRS_POP1_with_metadata.mat');
+load('/network/iss/cenir/analyse/irm/users/francesca.ravera/molecular_GBM/TREVISO_with_metadata.mat');
+load('/network/iss/cenir/analyse/irm/users/francesca.ravera/molecular_GBM/BABINSKI_with_metadata_ws.mat');
+load('/network/iss/cenir/analyse/irm/users/francesca.ravera/molecular_GBM/IDASPE_with_metadata.mat');
 
-use_Treviso_and_bab = true;
 
-if use_Treviso_and_bab
-    combinedStruct = [allValues_SVS_off_POP1, Treviso_allValues_SVS_off, BAB_allValues_SVS_off_ws];
+use_all = 1;
 
-    molecular_GBM = {'GLIOMRS_12', 'GLIOMRS_18','GLIOMRS_23','GLIOMRS_26','GLIOMRS_36','GLIOMRS_54','GLIOMRS_71','GLIOMRS_68', 'BAB_06', 'BAB_20', 'BAB_24', 'BAB_30'};
-    std_GBM       = {'GLIOMRS_06', 'GLIOMRS_66', 'TREVISO_07', 'TREVISO_11', 'TREVISO_13', 'TREVISO_17', 'TREVISO_18', 'TREVISO_19', 'TREVISO_20','TREVISO_05'};
+if use_all
+    combinedStruct = [GLIOMRS_POP1_metadata, TREVISO_with_metadata, BABINSKI_with_metadata, IDASPE_with_metadata];
+
+    molecular_GBM = {'GLIOMRS_12', 'GLIOMRS_18','GLIOMRS_23','GLIOMRS_26','GLIOMRS_36','GLIOMRS_54','GLIOMRS_71','GLIOMRS_68', 'BAB_06', 'BAB_20', 'BAB_24', 'BAB_30', 'IDASPE_PA19_LO', 'IDASPE_PA34_BL'};
+    std_GBM       = {'GLIOMRS_06', 'GLIOMRS_66', 'TREVISO_07', 'TREVISO_11', 'TREVISO_13', 'TREVISO_17', 'TREVISO_18', 'TREVISO_19', 'TREVISO_20','TREVISO_05', 'IDASPE_PA40_ME'};
 else 
-    combinedStruct = allValues_SVS_off_POP1;
+    combinedStruct = GLIOMRS_POP1_metadata;
     molecular_GBM = {'GLIOMRS_12', 'GLIOMRS_18','GLIOMRS_23','GLIOMRS_26','GLIOMRS_36','GLIOMRS_54','GLIOMRS_71','GLIOMRS_68'};
     std_GBM       = {'GLIOMRS_06', 'GLIOMRS_66'};
 end
 
-excludedSubs = { 'TREVISO_08' };   %should be mutant
+excludedSubs = { 'TREVISO_08', 'IDASPE_PA34_IDH1' ,'GLIOMRS_19','GLIOMRS_67'};   %should be mutant
 
 % --- Metabolites to analyze ---
-metList = {'Cr+PCr','Ins','PCho+GPC','NAA+NAAG', 'PCho+GPC/NAA+NAAG', 'Cr+PCr/PCho+GPC', 'Cr', 'PCr'};
+metList = {'Cr+PCr','Ins','PCho+GPC','NAA+NAAG',  'Glu+Gln', 'Cr+PCr/PCho+GPC' };
+
+metName_plot = {'tCr','Ins','tCho','tNAA',  'Glu+Gln', 'tCr/tCho'};
 
 fprintf('Total subjects: %d\n', length(combinedStruct));
 
@@ -53,6 +57,7 @@ included = 0;
 %% --- Loop over metabolites ---
 for i = 1:numel(metList)
     metName = metList{i};
+    metList_plot = metName_plot{i};
     concData = cell(3,1); % data for each group
 
 % Determine if it's a (possibly multi-level) ratio
@@ -167,11 +172,11 @@ end
         scatter(x, y, 30, colors(g,:), 'filled', 'MarkerFaceAlpha',0.3,'MarkerEdgeColor','k');
 
 %         % Label points
-%         idxs = groupIndices{g};
-%         for sIdx = 1:length(y)
-%             text(x(sIdx)+0.05, y(sIdx), combinedStruct(idxs(sIdx)).patientNumber, ...
-%                 'FontSize',8, 'Rotation',45, 'Color', colors(g,:));
-%         end
+        idxs = groupIndices{g};
+        for sIdx = 1:length(y)
+            text(x(sIdx)+0.05, y(sIdx), combinedStruct(idxs(sIdx)).patientNumber, ...
+                'FontSize',8, 'Rotation',45, 'Color', colors(g,:));
+        end
     end
 
     % Axis labels
@@ -180,7 +185,7 @@ end
     else
         ylabel('Concentration (mM)');
     end
-    title(metName,'Interpreter','none','FontWeight','bold','FontSize',13);
+    title(metList_plot,'Interpreter','none','FontWeight','bold','FontSize',13);
     set(gca,'FontSize',11,'LineWidth',1);
     box on; 
     ax = gca; ax.GridLineStyle = ':'; ax.GridAlpha = 0.2;

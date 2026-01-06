@@ -1,12 +1,12 @@
 close all; clear all;
 
 
-load('/network/iss/cenir/analyse/irm/users/francesca.ravera/SVS/allResultsSVS_diff.mat');
+load('/network/iss/cenir/analyse/irm/users/francesca.ravera/SVS/allResultsSVS_diff_new.mat');
 
 % 
-% for s = 1:numel(allResultsSVS_diff)
-%     subName = allResultsSVS_diff(s).subName;
-%     mets    = allResultsSVS_diff(s).metabolites;
+% for s = 1:numel(allValues_SVS_diff_new)
+%     subName = allValues_SVS_diff_new(s).subName;
+%     mets    = allValues_SVS_diff_new(s).metabolites;
 % 
 %     % Find Cth
 %     idxCth = strcmp(mets.Met, "Cth");
@@ -81,15 +81,16 @@ whitelist = { ...
 '2025_04_17_GLIOMRS_61_SM_V2_POP2'
 '2025_04_22_GLIOMRS_66_IA_V1'};
 
-% ---- Filter allResultsSVS_diff by prefix match ----
-allNames = string({allResultsSVS_diff.subName});
+% ---- Filter allValues_SVS_diff_new by prefix match ----
+allNames = string({allValues_SVS_diff_new.subName});
 keepMask = false(size(allNames));
 
 for w = 1:numel(whitelist)
     keepMask = keepMask | startsWith(allNames, whitelist{w});
 end
 
-filteredResults = allResultsSVS_diff(keepMask);
+filteredResults = allValues_SVS_diff_new(keepMask);
+FWHM_avg = [];
 
 % ---- Preallocate arrays ----
 nSub = numel(filteredResults);
@@ -102,17 +103,22 @@ for s = 1:nSub
     subjectNames(s) = filteredResults(s).subName;
     subjectNumber(s) = filteredResults(s).patientNumber;
     mets = filteredResults(s).metabolites;
-
+    FWHM_svs = filteredResults(s).FWHM;
     % ---- Cth ----
     idxCth = strcmp(mets.Met, "Cth");
-    if any(idxCth)
+    if any(idxCth) && FWHM_svs<0.1
         Cth_detected(s) = mets.SD(idxCth) < 20;
     end
 
     % ---- 2HG ----
     idx2HG = strcmp(mets.Met, "2HG");
-    if any(idx2HG)
+    if any(idx2HG) && FWHM_svs<0.1
         HG2_detected(s) = mets.SD(idx2HG) < 20;
+
+    end
+
+    if  FWHM_svs<0.1 && FWHM_svs~=0
+        FWHM_avg(s) = FWHM_svs;
     end
 end
 
@@ -121,8 +127,8 @@ summaryTable = table(subjectNumber, Cth_detected, HG2_detected);
 
 % ---- Display ----
 disp(summaryTable);
-writetable(summaryTable, 'SVS_2HG_Cth_detection.csv');
-
+writetable(summaryTable, 'SVS_2HG_Cth_detection_lw_new.csv');
+avf_fwhm=mean(nonzeros(FWHM_avg))
 
 %% Helper inline ternary operator
 function out = ternary(cond, a, b)
